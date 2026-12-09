@@ -52,7 +52,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <div class="big"><span class="num" id="safe">—</span><small>ريال</small></div>
   <div class="gauge" id="g"><i id="gi" style="width:0"></i></div>
   <div class="row"><span>المعيشة: <b class="num" id="livSpent">0</b> من <span class="num" id="livBud">0</span></span><span><span class="num" id="daysLeft">0</span> يوم على المرتب</span></div>
-  <div class="kpis"><div><b class="num" id="kToday">0</b><span>اتصرف النهاردة</span></div><div><b class="num" id="kLeft">0</b><span>فاضل للمعيشة</span></div><div><b class="num" id="kMoney">—</b><span>فلوسي</span></div></div>
+  <div class="kpis"><div><b class="num" id="kToday">0</b><span>اتصرف النهاردة</span></div><div><b class="num" id="kLeft">0</b><span>فاضل للمعيشة</span></div><div id="kMoneyBox" style="cursor:pointer"><b class="num" id="kMoney">—</b><span>فلوسي ✎</span></div></div>
   <div class="alert" id="alert" hidden></div>
 </div></header>
 
@@ -211,7 +211,7 @@ nav button.on{color:var(--ink);font-weight:600}
 // ---------- categories & defaults (from Mostafa's plan) ----------
 const CATS=[
  {id:'food',n:'أكل',g:'living',c:'#2f80ed',b:2325,cur:'SAR',k:['فطار','فطور','غدا','غداء','عشا','عشاء','اكل','أكل','مطعم','قهوه','قهوة','كافيه','شاي','بقاله','بقالة','سوبر','ماركت','عيش','فاكهه','فاكهة','مشروب','وجبه','وجبة','سحور','هنقرستيشن','جاهز','مندوب','شاورما','بيك','برجر','بيتزا','فول','طعميه','كشري','عصير','مويه','موية','ماء','حلويات','سندوتش','ساندويتش','كبسه','مندي']},
- {id:'trans',n:'مواصلات',g:'living',c:'#13a89e',b:650,cur:'SAR',k:['مواصلات','اوبر','أوبر','كريم','تاكسي','بنزين','باص','مترو','توصيل','ركنه','موقف']},
+ {id:'trans',n:'مواصلات',g:'living',c:'#13a89e',b:650,cur:'SAR',k:['مواصلات','موصلات','مواصلة','اوبر','أوبر','كريم','تاكسي','بنزين','باص','مترو','توصيل','ركنه','موقف']},
  {id:'phone',n:'رصيد ونت',g:'living',c:'#8b5cf6',b:250,cur:'SAR',k:['رصيد','شحن','باقه','باقة','نت','انترنت','إنترنت','stc','موبايلي','زين','فاتوره','فاتورة']},
  {id:'subs',n:'اشتراكات',g:'living',c:'#f2994a',b:130,cur:'SAR',k:['اشتراك','claude','كلاود','chatgpt','شات','نتفلكس','شاهد','يوتيوب','ابل','آبل','icloud']},
  {id:'care',n:'حلاقة وكي',g:'living',c:'#eab308',b:235,cur:'SAR',k:['حلاقه','حلاقة','حلاق','كي','مكوجي','مكوه','مغسله','مغسلة','غسيل']},
@@ -447,6 +447,8 @@ function renderSet(){
  $('budEdit').innerHTML=CATS.filter(c=>c.g!=='fund').map(c=>{const b=bud(c);return '<div class="grid2" style="align-items:end"><div><label for="b_'+c.id+'">'+esc(c.n)+'</label><input id="b_'+c.id+'" inputmode="decimal" value="'+esc(b.a)+'"></div><div><select id="bc_'+c.id+'" aria-label="عملة '+esc(c.n)+'"><option value="SAR"'+(b.cur==='SAR'?' selected':'')+'>ريال</option><option value="EGP"'+(b.cur==='EGP'?' selected':'')+'>جنيه</option></select></div></div>'}).join('');
  $('fundEdit').innerHTML=FUNDS.map(f=>'<label for="ft_'+f.id+'">هدف '+esc(f.n)+' (ريال)</label><input id="ft_'+f.id+'" inputmode="decimal" value="'+esc(fundT(f))+'">').join('');
 }
+function saveCash(){const cv=parseFloat(norm($('sCash').value));if(isNaN(cv))return;S.cash={amt:cv,ts:Date.now(),date:ymd(new Date())};LS.set('m_set',S);render();toast('اتحفظ رصيدك: '+fmt(cv)+' ريال')}
+$('sCash').addEventListener('change',saveCash);
 $('saveSet').onclick=async()=>{
  S.salary=parseFloat(norm($('sSal').value))||S.salary;S.rate=parseFloat(norm($('sRate').value))||S.rate;S.payDay=Math.min(31,Math.max(1,parseInt(norm($('sDay').value))||S.payDay));
  for(const c of CATS.filter(c=>c.g!=='fund'))S.bud[c.id]={a:parseFloat(norm($('b_'+c.id).value))||0,cur:$('bc_'+c.id).value};
@@ -456,12 +458,14 @@ $('saveSet').onclick=async()=>{
 $('copyCsv').onclick=async()=>{const rows=[['Date','Category','Amount','Currency','SAR','Note']].concat([...EX].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,C(e.cat).n,e.amt,e.cur,Math.round(toSAR(e.amt,e.cur)*100)/100,e.note]));
  try{await navigator.clipboard.writeText(rows.map(r=>r.map(x=>String(x).replace(/\t/g,' ')).join('\t')).join('\n'));toast('اتنسخ '+EX.length+' مصروف، الصقه في Excel')}catch(e){toast('النسخ مش متاح هنا')}};
 // ---------- tabs ----------
+$('kMoneyBox').onclick=()=>{document.querySelector('nav button[data-t=set]').click();setTimeout(()=>{$('sCash').focus()},50)};
 $('nav').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));if(b.dataset.t==='set')renderSet();if(b.dataset.t==='sum')renderSum();window.scrollTo(0,0)};
 // ---------- backup ----------
 $('backup').onclick=()=>{const data=JSON.stringify({v:1,saved:new Date().toISOString(),S,EX,FL});const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='masroofi-backup-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('اتنزلت النسخة الاحتياطية')};
 $('restore').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.EX))throw 0;
  const ids=new Set(EX.map(x=>x.id));const ex=EX.concat(d.EX.filter(x=>!ids.has(x.id)));const fids=new Set(FL.map(x=>x.id));const fl=FL.concat((d.FL||[]).filter(x=>!fids.has(x.id)));
  LS.set('m_ex',ex);LS.set('m_fl',fl);if(d.S)LS.set('m_set',d.S);load();toast('اترجعت '+d.EX.length+' عملية')}catch(e){toast('الملف ده مش نسخة من مصروفي')}ev.target.value=''};
+window.addEventListener('error',e=>{try{toast('خطأ: '+(e.message||'').slice(0,80))}catch(x){}});
 // ---------- boot ----------
 load();$('sync').textContent='محفوظ على الموبايل';
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
